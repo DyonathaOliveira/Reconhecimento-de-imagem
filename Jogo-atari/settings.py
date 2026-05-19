@@ -1,0 +1,33 @@
+# settings.py
+
+# Tela
+WIDTH = 800
+HEIGHT = 600
+FPS = 60
+
+# Cores (RGB)
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+RED = (255, 0, 0)
+GREEN = (0, 255, 0)
+BLUE = (0, 0, 255)
+YELLOW = (255, 255, 0)
+
+# Configurações do Jogador
+PLAYER_WIDTH = 50
+PLAYER_HEIGHT = 30
+PLAYER_COLOR = GREEN
+PLAYER_SPEED = 8
+
+# Configurações do Asteroide
+ASTEROID_WIDTH = 40
+ASTEROID_HEIGHT = 40
+ASTEROID_COLOR = RED
+ASTEROID_SPEED = 5
+ASTEROID_SPAWN_TIME = 1000 # milissegundos
+
+# Configurações do Projétil
+PROJECTILE_WIDTH = 5
+PROJECTILE_HEIGHT = 15
+PROJECTILE_COLOR = YELLOW
+PROJECTILE_SPEED = 10
