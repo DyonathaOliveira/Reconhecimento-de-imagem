@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Gerenciador de tarefas com login seguro e armazenamento local." />
+  <title>TaskFlow — Gerenciador de Tarefas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Inter', sans-serif;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #0f172a;
+      color: #e2e8f0;
+      margin: 0;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 30%, rgba(14, 165, 233, 0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 70%, rgba(99, 102, 241, 0.06) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glass {
+      background: rgba(30, 41, 59, 0.55);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+
+    .input-field {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      width: 100%;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+
+    .input-field::placeholder {
+      color: #64748b;
+    }
+
+    .input-field:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    .input-field.error {
+      border-color: #f87171;
+      box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.15);
+    }
+
+    select.input-field option {
+      background: #1e293b;
+      color: #e2e8f0;
+    }
+
+    textarea.input-field {
+      resize: vertical;
+      min-height: 80px;
+      line-height: 1.5;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #0369a1);
+      color: #fff;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: opacity .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3);
+    }
+
+    .btn-primary:hover {
+      opacity: .9;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.4);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #065f46);
+      color: #fff;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: opacity .2s, transform .15s;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+
+    .btn-success:hover {
+      opacity: .85;
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #94a3b8;
+      transition: color .2s;
+    }
+
+    .btn-ghost:hover {
+      color: #38bdf8;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #38bdf8;
+      font-size: 14px;
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      transition: color .2s, text-decoration-color .2s;
+    }
+
+    .link-btn:hover {
+      color: #7dd3fc;
+      text-decoration-color: #7dd3fc;
+    }
+
+    .error-msg {
+      color: #f87171;
+      font-size: 12px;
+      margin-top: 4px;
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .error-msg.visible {
+      display: flex;
+    }
+
+    .success-msg {
+      color: #34d399;
+      font-size: 13px;
+      margin-bottom: 12px;
+      background: rgba(6, 78, 59, 0.3);
+      border: 1px solid rgba(52, 211, 153, 0.2);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .success-msg.visible {
+      display: flex;
+    }
+
+    .global-err {
+      color: #f87171;
+      font-size: 13px;
+      margin-bottom: 12px;
+      background: rgba(127, 29, 29, 0.3);
+      border: 1px solid rgba(248, 113, 113, 0.2);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .global-err.visible {
+      display: flex;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      20%,
+      60% {
+        transform: translateX(-6px);
+      }
+
+      40%,
+      80% {
+        transform: translateX(6px);
+      }
+    }
+
+    .fade-up {
+      animation: fadeUp .35s ease both;
+    }
+
+    .shake {
+      animation: shake .4s ease;
+    }
+
+    .filter-btn {
+      padding: 6px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      background: transparent;
+      color: #64748b;
+      transition: all .2s;
+    }
+
+    .filter-btn.active {
+      background: rgba(14, 165, 233, 0.2);
+      color: #38bdf8;
+    }
+
+    .filter-btn:hover:not(.active) {
+      color: #e2e8f0;
+    }
+
+    /* Task cards */
+    .task-card {
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: background .2s, border-color .2s, opacity .3s;
+      animation: fadeUp .28s ease both;
+      overflow: hidden;
+    }
+
+    .task-card:hover {
+      background: rgba(30, 41, 59, 0.78);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .task-card.done {
+      opacity: 0.55;
+    }
+
+    .task-card.done .task-title {
+      text-decoration: line-through;
+      color: #475569;
+    }
+
+    .task-card.done .task-desc {
+      color: #334155;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .badge-trabalho {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .badge-pessoal {
+      background: rgba(167, 139, 250, 0.15);
+      color: #a78bfa;
+      border: 1px solid rgba(167, 139, 250, 0.25);
+    }
+
+    .badge-estudos {
+      background: rgba(52, 211, 153, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+
+    /* Label form */
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 6px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══════════════ AUTH ═══════════════ -->
+  <div id="auth-wrapper"
+    style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 16px;position:relative;z-index:10;">
+
+    <!-- Brand -->
+    <div class="fade-up" style="text-align:center;margin-bottom:32px;">
+      <div style="display:inline-flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <svg style="width:28px;height:28px;color:#38bdf8;" fill="none" stroke="currentColor" stroke-width="2"
+          viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+        <span style="font-size:22px;font-weight:700;color:#fff;letter-spacing:-.5px;">TaskFlow</span>
+      </div>
+      <p style="color:#64748b;font-size:14px;">Organize seu dia com clareza.</p>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="login-card" class="glass fade-up" style="width:100%;max-width:380px;border-radius:20px;padding:32px;">
+      <h1 style="font-size:20px;font-weight:600;color:#fff;margin-bottom:4px;">Entrar na conta</h1>
+      <p style="color:#64748b;font-size:13px;margin-bottom:24px;">Bem-vindo de volta!</p>
+      <form id="login-form" novalidate>
+        <div style="margin-bottom:16px;">
+          <label for="login-email" class="field-label">E-mail</label>
+          <input id="login-email" type="email" placeholder="seu@email.com" autocomplete="email" />
+          <div id="login-email-err" class="error-msg">&#9888; <span></span></div>
+        </div>
+        <div style="margin-bottom:20px;">
+          <label for="login-password" class="field-label">Senha</label>
+          <div style="position:relative;">
+            <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password"
+              style="padding-right:40px;" />
+            <button type="button" id="login-toggle-pw"
+              style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#64748b;padding:4px;"
+              aria-label="Mostrar senha">
+              <svg style="width:16px;height:16px;" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+          <div id="login-pw-err" class="error-msg">&#9888; <span></span></div>
+        </div>
+        <div id="login-global-err" class="global-err">&#9888; <span></span></div>
+        <button type="submit" class="btn-primary"
+          style="width:100%;padding:11px;border-radius:10px;font-size:14px;">Entrar</button>
+      </form>
+      <p style="margin-top:20px;text-align:center;font-size:13px;color:#64748b;">
+        Não tem conta?
+        <button id="go-register" class="link-btn" style="margin-left:4px;font-weight:500;">Criar conta</button>
+      </p>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="register-card" class="glass fade-up"
+      style="width:100%;max-width:380px;border-radius:20px;padding:32px;display:none;">
+      <h1 style="font-size:20px;font-weight:600;color:#fff;margin-bottom:4px;">Criar conta</h1>
+      <p style="color:#64748b;font-size:13px;margin-bottom:24px;">Comece a organizar suas tarefas.</p>
+      <form id="register-form" novalidate>
+        <div style="margin-bottom:16px;">
+          <label for="reg-name" class="field-label">Nome</label>
+          <input id="reg-name" type="text" placeholder="Seu nome completo" autocomplete="name" />
+          <div id="reg-name-err" class="error-msg">&#9888; <span></span></div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <label for="reg-email" class="field-label">E-mail</label>
+          <input id="reg-email" type="email" placeholder="seu@email.com" autocomplete="email" />
+          <div id="reg-email-err" class="error-msg">&#9888; <span></span></div>
+        </div>
+        <div style="margin-bottom:20px;">
+          <label for="reg-password" class="field-label">Senha</label>
+          <div style="position:relative;">
+            <input id="reg-password" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"
+              style="padding-right:40px;" />
+            <button type="button" id="reg-toggle-pw"
+              style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#64748b;padding:4px;"
+              aria-label="Mostrar senha">
+              <svg style="width:16px;height:16px;" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+          <div id="reg-pw-err" class="error-msg">&#9888; <span></span></div>
+        </div>
+        <div id="reg-global-err" class="global-err">&#9888; <span></span></div>
+        <div id="reg-success" class="success-msg">&#10003; <span>Conta criada! Redirecionando…</span></div>
+        <button type="submit" id="register-submit" class="btn-primary"
+          style="width:100%;padding:11px;border-radius:10px;font-size:14px;">Criar conta</button>
+      </form>
+      <p style="margin-top:20px;text-align:center;font-size:13px;color:#64748b;">
+        Já tem conta?
+        <button id="go-login" class="link-btn" style="margin-left:4px;font-weight:500;">Entrar</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- ═══════════════ APP ═══════════════ -->
+  <div id="app-wrapper" style="min-height:100vh;display:none;flex-direction:column;position:relative;z-index:10;">
+
+    <!-- Header -->
+    <header class="glass"
+      style="padding:16px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20;border-bottom:1px solid rgba(255,255,255,0.05);">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <svg style="width:20px;height:20px;color:#38bdf8;" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          <span style="font-weight:700;color:#fff;font-size:16px;letter-spacing:-.3px;">TaskFlow</span>
+        </div>
+        <p id="header-greeting" style="font-size:13px;color:#64748b;margin-top:2px;margin-left:28px;"></p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div
+          style="display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);">
+          <div id="user-avatar"
+            style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#6366f1);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;">
+          </div>
+          <span id="user-display-name" style="font-size:13px;color:#cbd5e1;"></span>
+        </div>
+        <button id="logout-btn" class="btn-ghost"
+          style="display:flex;align-items:center;gap:6px;font-size:13px;padding:7px 13px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);transition:all .2s;">
+          <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          Sair
+        </button>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main style="flex:1;max-width:720px;width:100%;margin:0 auto;padding:36px 16px;">
+
+      <!-- Stats -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:32px;" class="fade-up">
+        <div class="glass" style="border-radius:14px;padding:16px;text-align:center;">
+          <p id="stat-total" style="font-size:28px;font-weight:700;color:#fff;line-height:1;">0</p>
+          <p style="font-size:11px;color:#64748b;margin-top:4px;">Total</p>
+        </div>
+        <div class="glass" style="border-radius:14px;padding:16px;text-align:center;">
+          <p id="stat-done" style="font-size:28px;font-weight:700;color:#34d399;line-height:1;">0</p>
+          <p style="font-size:11px;color:#64748b;margin-top:4px;">Concluídas</p>
+        </div>
+        <div class="glass" style="border-radius:14px;padding:16px;text-align:center;">
+          <p id="stat-pending" style="font-size:28px;font-weight:700;color:#38bdf8;line-height:1;">0</p>
+          <p style="font-size:11px;color:#64748b;margin-top:4px;">Pendentes</p>
+        </div>
+      </div>
+
+      <!-- Formulário de nova tarefa -->
+      <div class="glass fade-up" style="border-radius:18px;padding:24px;margin-bottom:24px;">
+        <p
+          style="font-size:13px;font-weight:600;color:#e2e8f0;margin-bottom:18px;display:flex;align-items:center;gap:8px;">
+          <svg style="width:16px;height:16px;color:#38bdf8;" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Nova Tarefa
+        </p>
+        <form id="add-todo-form" novalidate>
+          <!-- Título -->
+          <div style="margin-bottom:14px;">
+            <label for="todo-title" class="field-label">Título <span style="color:#f87171;">*</span></label>
+            <input id="todo-title" type="text" placeholder="Ex: Revisar relatório mensal" maxlength="200" />
+            <div id="todo-title-err" class="error-msg">&#9888; <span></span></div>
+          </div>
+          <!-- Tipo -->
+          <div style="margin-bottom:14px;">
+            <label for="todo-type" class="field-label">Tipo</label>
+            <select id="todo-type" class="input-field">
+              <option value="Trabalho">💼 Trabalho</option>
+              <option value="Pessoal">🏠 Pessoal</option>
+              <option value="Estudos">📚 Estudos</option>
+            </select>
+          </div>
+          <!-- Descrição -->
+          <div style="margin-bottom:18px;">
+            <label for="todo-desc" class="field-label">Descrição <span
+                style="color:#475569;font-weight:400;text-transform:none;letter-spacing:0;">(opcional)</span></label>
+            <textarea id="todo-desc" class="input-field" placeholder="Detalhes adicionais sobre a tarefa…"
+              maxlength="500"></textarea>
+          </div>
+          <div id="add-todo-err" class="error-msg" style="margin-bottom:10px;">&#9888; <span></span></div>
+          <button type="submit" class="btn-primary"
+            style="width:100%;padding:11px;border-radius:10px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;">
+            <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2.5"
+              viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Adicionar Tarefa
+          </button>
+        </form>
+      </div>
+
+      <!-- Filtros -->
+      <div
+        style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div class="glass" style="display:inline-flex;border-radius:12px;padding:4px;">
+          <button class="filter-btn active" data-filter="all">Todas</button>
+          <button class="filter-btn" data-filter="pending">Pendentes</button>
+          <button class="filter-btn" data-filter="done">Concluídas</button>
+        </div>
+        <div class="glass" style="display:inline-flex;border-radius:12px;padding:4px;">
+          <button class="filter-btn active" data-type="all" id="type-all">Todos tipos</button>
+          <button class="filter-btn" data-type="Trabalho">💼 Trabalho</button>
+          <button class="filter-btn" data-type="Pessoal">🏠 Pessoal</button>
+          <button class="filter-btn" data-type="Estudos">📚 Estudos</button>
+        </div>
+      </div>
+
+      <!-- Lista -->
+      <div id="todo-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <!-- Empty -->
+      <div id="empty-state"
+        style="display:none;flex-direction:column;align-items:center;justify-content:center;padding:64px 0;text-align:center;">
+        <svg style="width:52px;height:52px;color:#1e293b;margin-bottom:14px;" fill="none" stroke="currentColor"
+          stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <p id="empty-msg" style="color:#475569;font-size:14px;">Nenhuma tarefa cadastrada ainda.</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
